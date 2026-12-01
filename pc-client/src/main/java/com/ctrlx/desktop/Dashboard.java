@@ -11,6 +11,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.image.Image;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -111,6 +112,13 @@ public class Dashboard extends Application {
 
         Scene scene = new Scene(root, 580, 390);
         stage.setTitle("CTRLX");
+        try {
+            java.io.InputStream iconStream = getClass().getResourceAsStream("/icon.png");
+            if (iconStream != null) {
+                stage.getIcons().add(new Image(iconStream));
+            }
+        } catch (Exception ignored) {
+        }
         stage.setScene(scene);
         stage.setMinWidth(480);
         stage.setMinHeight(340);

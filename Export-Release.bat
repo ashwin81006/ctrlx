@@ -155,6 +155,7 @@ echo [*] Running jpackage (bundling stripped JRE + CTRLX.exe)...
     --type app-image ^
     --dest "%~dp0dist" ^
     --name CTRLX ^
+    --icon "%~dp0assets\ctrlx-pc-icon.ico" ^
     --input "%STAGE_DIR%" ^
     --main-jar pc-client-1.0.0.jar ^
     --main-class com.ctrlx.desktop.Launcher ^
