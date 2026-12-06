@@ -5,17 +5,28 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import javafx.animation.FadeTransition;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.effect.DropShadow;
 import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
+import javafx.util.Duration;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -41,17 +52,30 @@ public class Dashboard extends Application {
     @Override
     public void start(Stage stage) {
         startEmbeddedServerIfNeeded();
+        Image appIcon = loadAppIcon();
 
         // Title Header
         Label title = new Label("CTRLX");
         title.setStyle("-fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: white; -fx-letter-spacing: 1px;");
+
+        HBox brandBox = new HBox(10);
+        brandBox.setAlignment(Pos.CENTER_LEFT);
+        if (appIcon != null) {
+            ImageView headerIcon = new ImageView(appIcon);
+            headerIcon.setFitWidth(32);
+            headerIcon.setFitHeight(32);
+            headerIcon.setPreserveRatio(true);
+            headerIcon.setSmooth(true);
+            brandBox.getChildren().add(headerIcon);
+        }
+        brandBox.getChildren().add(title);
 
         statusBadge = new Label("● Ready");
         statusBadge.setStyle(
                 "-fx-background-color: rgba(16, 185, 129, 0.15); -fx-text-fill: #34d399; -fx-font-weight: bold; -fx-font-size: 11px; -fx-padding: 6 14; -fx-background-radius: 20; -fx-border-color: #059669; -fx-border-radius: 20; -fx-border-width: 1;");
 
         HBox header = new HBox(
-                title,
+                brandBox,
                 createSpacer(),
                 statusBadge);
         header.setAlignment(Pos.CENTER_LEFT);
@@ -112,19 +136,17 @@ public class Dashboard extends Application {
 
         Scene scene = new Scene(root, 580, 390);
         stage.setTitle("CTRLX");
-        try {
-            java.io.InputStream iconStream = getClass().getResourceAsStream("/icon.png");
-            if (iconStream != null) {
-                stage.getIcons().add(new Image(iconStream));
-            }
-        } catch (Exception ignored) {
+        if (appIcon != null) {
+            stage.getIcons().add(appIcon);
         }
         stage.setScene(scene);
         stage.setMinWidth(480);
         stage.setMinHeight(340);
-        stage.show();
 
         stage.setOnCloseRequest(e -> shutdownAndExit());
+
+        // Show splash screen while connecting to local server
+        showSplashThenShowMain(stage, appIcon);
 
         // Connect automatically to local server
         new Thread(() -> {
@@ -134,6 +156,100 @@ public class Dashboard extends Application {
             }
             Platform.runLater(this::connectToServer);
         }).start();
+    }
+
+    private Image loadAppIcon() {
+        try {
+            java.io.InputStream iconStream = getClass().getResourceAsStream("/icon.png");
+            if (iconStream != null) {
+                return new Image(iconStream);
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
+    private void showSplashThenShowMain(Stage mainStage, Image appIcon) {
+        Stage splashStage = new Stage(StageStyle.TRANSPARENT);
+        if (appIcon != null) {
+            splashStage.getIcons().add(appIcon);
+        }
+
+        VBox card = new VBox(12);
+        card.setAlignment(Pos.CENTER);
+        card.setPadding(new Insets(32, 44, 28, 44));
+        card.setStyle(
+                "-fx-background-color: #0b0f19; -fx-background-radius: 18; -fx-border-color: #1e293b; -fx-border-radius: 18; -fx-border-width: 1.5;");
+        card.setEffect(new DropShadow(24, Color.rgb(0, 0, 0, 0.65)));
+
+        if (appIcon != null) {
+            ImageView logo = new ImageView(appIcon);
+            logo.setFitWidth(84);
+            logo.setFitHeight(84);
+            logo.setPreserveRatio(true);
+            logo.setSmooth(true);
+            card.getChildren().add(logo);
+        }
+
+        Label appTitle = new Label("CTRLX");
+        appTitle.setStyle("-fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: #f8fafc; -fx-letter-spacing: 2px;");
+
+        Label appSubtitle = new Label("PC Remote");
+        appSubtitle.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #38bdf8; -fx-letter-spacing: 1px;");
+
+        // Sleek animated progress bar
+        double barWidth = 180;
+        Rectangle track = new Rectangle(barWidth, 4);
+        track.setArcWidth(4);
+        track.setArcHeight(4);
+        track.setFill(Color.web("#1e293b"));
+
+        Rectangle fill = new Rectangle(0, 4);
+        fill.setArcWidth(4);
+        fill.setArcHeight(4);
+        fill.setFill(Color.web("#38bdf8"));
+
+        StackPane progressBar = new StackPane(track, fill);
+        progressBar.setAlignment(Pos.CENTER_LEFT);
+        progressBar.setMaxWidth(barWidth);
+        VBox.setMargin(progressBar, new Insets(10, 0, 0, 0));
+
+        Label statusText = new Label("Starting receiver...");
+        statusText.setStyle("-fx-font-size: 11px; -fx-text-fill: #64748b;");
+
+        card.getChildren().addAll(appTitle, appSubtitle, progressBar, statusText);
+
+        StackPane wrapper = new StackPane(card);
+        wrapper.setPadding(new Insets(18));
+        wrapper.setStyle("-fx-background-color: transparent;");
+        wrapper.setOpacity(0);
+
+        Scene splashScene = new Scene(wrapper, 340, 290, Color.TRANSPARENT);
+        splashStage.setScene(splashScene);
+        splashStage.centerOnScreen();
+        splashStage.show();
+
+        FadeTransition fadeIn = new FadeTransition(Duration.millis(220), wrapper);
+        fadeIn.setFromValue(0);
+        fadeIn.setToValue(1);
+        fadeIn.play();
+
+        Timeline progressAnim = new Timeline(
+                new KeyFrame(Duration.ZERO, new KeyValue(fill.widthProperty(), 0)),
+                new KeyFrame(Duration.millis(1050), new KeyValue(fill.widthProperty(), barWidth))
+        );
+        progressAnim.setOnFinished(ev -> {
+            FadeTransition fadeOut = new FadeTransition(Duration.millis(200), wrapper);
+            fadeOut.setFromValue(1);
+            fadeOut.setToValue(0);
+            fadeOut.setOnFinished(done -> {
+                splashStage.close();
+                mainStage.show();
+                mainStage.toFront();
+            });
+            fadeOut.play();
+        });
+        progressAnim.play();
     }
 
     private void styleCard(VBox box) {
