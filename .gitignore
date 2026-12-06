@@ -13,3 +13,4 @@ paired_devices.json
 **/bin/
 **/obj/
 dist/
+ctrlx.bat
